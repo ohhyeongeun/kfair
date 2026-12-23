@@ -1,0 +1,43 @@
+service:
+  usecase_id: AI-BNK-DEMO-01
+  name: 기업여신 조기경보 AI 심사 보조
+  sector: banking
+  ai_type: predictive
+  owner_department: 기업여신심사부
+  description: 재무제표·현금흐름·외부 공시 데이터를 종합해 부실 징후를 조기 탐지하는 기업여신 AI
+
+high_impact:
+  customer_facing: true
+  developed_in_house_or_commissioned: true
+  in_statutory_domain: true
+  ai_dependency_high: true
+  uses_sensitive_or_proxy_data: false
+  broad_impact_or_high_frequency: true
+  covered_by_credit_info_act: true
+  covered_by_fcp_act: true
+
+stability_triggers:
+  critical_function_linked: true
+  shared_foundation_or_cloud: false
+  market_herding_or_correlation: false
+  irreversible_high_speed: false
+  low_substitutability: false
+  cascading_attack_or_error: false
+
+items:
+  - { item_id: LEG-1, principle: legality, name_ko: 금융소비자보호법 위반 가능성, name_en: FCP Act Exposure, max_weight: 8, exposure_ratio: 0.7, mitigation_rate: 0.5, evidence_ref: 금소법 점검표 }
+  - { item_id: LEG-2, principle: legality, name_ko: 인공지능기본법 준수 위험, name_en: Korea AI Basic Act, max_weight: 4, exposure_ratio: 1.0, mitigation_rate: 0.4, evidence_ref: 고영향 판정서 }
+  - { item_id: LEG-3, principle: legality, name_ko: 데이터 관련법, name_en: Data Law, max_weight: 4, exposure_ratio: 0.8, mitigation_rate: 0.6, evidence_ref: 신용정보법 절차서 }
+  - { item_id: LEG-4, principle: legality, name_ko: 개별 업권법, name_en: Sector Law, max_weight: 4, exposure_ratio: 0.6, mitigation_rate: 0.5, evidence_ref: 은행법 검토서 }
+  - { item_id: REL-1, principle: reliability, name_ko: 데이터·산출 품질 위험, name_en: Quality, max_weight: 6, exposure_ratio: 0.7, mitigation_rate: 0.5, evidence_ref: 품질진단서 }
+  - { item_id: REL-2, principle: reliability, name_ko: 편향성 위험, name_en: Bias, max_weight: 6, exposure_ratio: 0.6, mitigation_rate: 0.5, evidence_ref: 편향분석서 }
+  - { item_id: REL-3, principle: reliability, name_ko: 공정성 위험, name_en: Fairness, max_weight: 6, exposure_ratio: 0.5, mitigation_rate: 0.5, evidence_ref: 공정성평가 }
+  - { item_id: REL-4, principle: reliability, name_ko: 설명가능성 부족, name_en: Explainability, max_weight: 6, exposure_ratio: 0.8, mitigation_rate: 0.4, evidence_ref: SHAP 검증표 }
+  - { item_id: REL-5, principle: reliability, name_ko: 모델 성능·드리프트 위험, name_en: Performance, max_weight: 6, exposure_ratio: 0.7, mitigation_rate: 0.5, evidence_ref: PSI 리포트 }
+  - { item_id: GDF-1, principle: good_faith, name_ko: 계약·권리 침해, name_en: Rights, max_weight: 6, exposure_ratio: 0.6, mitigation_rate: 0.5, evidence_ref: 약관검토서 }
+  - { item_id: GDF-2, principle: good_faith, name_ko: 책임 투명성, name_en: Accountability, max_weight: 6, exposure_ratio: 0.6, mitigation_rate: 0.5, evidence_ref: RACI }
+  - { item_id: GDF-3, principle: good_faith, name_ko: 소비자 보호 방안, name_en: Consumer Protection, max_weight: 8, exposure_ratio: 0.7, mitigation_rate: 0.5, evidence_ref: 이의제기 절차 }
+  - { item_id: SEC-1, principle: security, name_ko: AI 보안 취약성, name_en: AI Security, max_weight: 8, exposure_ratio: 0.6, mitigation_rate: 0.4, evidence_ref: 보안점검 }
+  - { item_id: SEC-2, principle: security, name_ko: 시스템 안정성, name_en: Stability, max_weight: 8, exposure_ratio: 0.7, mitigation_rate: 0.6, evidence_ref: BCP }
+  - { item_id: SEC-3, principle: security, name_ko: 제3자·위탁관리 위험, name_en: Outsourcing, max_weight: 8, exposure_ratio: 0.5, mitigation_rate: 0.4, evidence_ref: 위탁계약서 }
+  - { item_id: SEC-4, principle: security, name_ko: 프라이버시 유출 위험, name_en: Privacy, max_weight: 6, exposure_ratio: 0.6, mitigation_rate: 0.6, evidence_ref: 마스킹 로그 }

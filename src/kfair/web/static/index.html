@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-FAIR · Financial AI Risk Management Platform</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --low: #22c55e;
+      --medium: #eab308;
+      --high: #f97316;
+      --critical: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b1120;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      letter-spacing: 0.05em;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border: none;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(1.1); color: #fff; }
+    nav.tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    main { max-width: 1400px; margin: 0 auto; padding: 24px 28px 60px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--accent); }
+    .card h3 { margin: 0 0 8px; font-size: 0.95rem; }
+    .kpi-value { font-size: 1.9rem; font-weight: 800; }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); }
+    .tier-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+    .tier-LOW { background: rgba(34,197,94,0.18); color: var(--low); border: 1px solid var(--low); }
+    .tier-MEDIUM { background: rgba(234,179,8,0.18); color: var(--medium); border: 1px solid var(--medium); }
+    .tier-HIGH { background: rgba(249,115,22,0.18); color: var(--high); border: 1px solid var(--high); }
+    .tier-CRITICAL { background: rgba(239,68,68,0.22); color: var(--critical); border: 1px solid var(--critical); }
+    .temple-layer {
+      background: var(--surface-2);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .temple-layer.L5 { border-left-color: #ef4444; }
+    .temple-layer.L4 { border-left-color: #f97316; }
+    .temple-layer.L3 { border-left-color: #eab308; }
+    .temple-layer.L2 { border-left-color: #38bdf8; }
+    .temple-layer.L1 { border-left-color: #22c55e; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: rgba(30,41,59,0.5); }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: 150px repeat(6, 1fr);
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .matrix-hdr {
+      background: var(--surface-2);
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+    .matrix-cell {
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform 0.1s ease;
+    }
+    .matrix-cell:hover { transform: translateY(-1px); }
+    .cell-READY { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.5); }
+    .cell-PARTIAL { background: rgba(234,179,8,0.16); border-color: rgba(234,179,8,0.5); }
+    .cell-MISSING { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.5); }
+    .cell-NA { background: rgba(148,163,184,0.1); color: var(--muted); }
+    .slider-row { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { width: 90px; accent-color: var(--accent); }
+    .search-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin: 2px;
+    }
+    .alert-box {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.4);
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+    }
+    .thermometer {
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e 0%, #22c55e 25%, #eab308 25%, #eab308 50%, #f97316 50%, #f97316 75%, #ef4444 75%, #ef4444 100%);
+      position: relative;
+      margin: 12px 0 6px;
+    }
+    .thermo-marker {
+      position: absolute;
+      top: -4px;
+      width: 6px;
+      height: 24px;
+      background: #ffffff;
+      border-radius: 3px;
+      box-shadow: 0 0 8px #000;
+      transition: left 0.25s ease;
+    }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    label.chk {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">K-FAIR</div>
+      <div>
+        <h1>Financial AI Risk Management &amp; Governance Platform</h1>
+        <p>5-Layer × 6-Lifecycle · 100-Pt Scoring · High-Impact AI · Crosswalk · AI/ML-BOM · Audit · Board 12-KRI</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <select id="presetSelect" class="btn">
+        <option value="bank_credit">Preset: 은행 신용평가 AI (고영향)</option>
+        <option value="insurance_genai">Preset: 보험 청구안내 생성형 챗봇</option>
+        <option value="trading_agent">Preset: 자율 트레이딩 AI 에이전트 (초고위험)</option>
+      </select>
+      <button class="btn" onclick="exportReport('markdown')">Markdown 보고서</button>
+      <button class="btn btn-primary" onclick="exportReport('excel')">Excel (.xlsx) 워크북</button>
+      <a href="/docs" target="_blank" class="btn" style="text-decoration:none;">Swagger API</a>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="overview">1. K-FAIR 신전 &amp; 요약</button>
+    <button class="tab-btn" data-tab="scoring">2. L3 위험평가·고영향·캘리브레이션</button>
+    <button class="tab-btn" data-tab="matrix">3. 5×6 매트릭스 공백 분석</button>
+    <button class="tab-btn" data-tab="crosswalk">4. 글로벌 표준 크로스워크</button>
+    <button class="tab-btn" data-tab="sectors">5. 12개 금융 업권</button>
+    <button class="tab-btn" data-tab="bom">6. L5 AI/ML-BOM·공급망</button>
+    <button class="tab-btn" data-tab="audit">7. 운영보증·감사 표본</button>
+    <button class="tab-btn" data-tab="maturity">8. 성숙도·18개월 로드맵·이사회 KRI</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: Overview & Temple -->
+    <section id="tab-overview" class="panel active">
+      <div class="grid-4" id="overviewKpis"></div>
+      <div class="card">
+        <h2>위험등급 온도계 (25 / 50 / 75 기준선 + 고영향·금융안정 거부권)</h2>
+        <div class="thermometer"><div id="thermoMarker" class="thermo-marker" style="left:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);">
+          <span>0 (저위험 &lt;25)</span><span>25 (중위험)</span><span>50 (고위험 · HITL 필수)</span><span>75 (초고위험 · 출시 재검토)</span><span>100</span>
+        </div>
+        <div id="overrideAlerts" style="margin-top:12px;"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>K-FAIR 'AI 리스크 신전(Temple)' 5계층 구조</h2>
+          <p class="muted">아래→위: 구축 순서 (기단 없는 기둥은 서지 못한다) · 위→아래: 감독·사고 진단 순서</p>
+          <div id="templeContainer"></div>
+        </div>
+        <div class="card">
+          <h2>현재 서비스 필수 통제 &amp; 권고</h2>
+          <div id="overviewControls"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: L3 Risk Scoring & Calibration -->
+    <section id="tab-scoring" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>인공지능기본법 · 고영향 AI 2단계 판정</h2>
+          <div class="checkbox-grid" id="highImpactChecks"></div>
+          <div id="highImpactSummary" style="margin-top:12px;"></div>
+        </div>
+        <div class="card">
+          <h2>L5 금융안정 정성 트리거 (점수 무관 거부권)</h2>
+          <div class="checkbox-grid" id="stabilityChecks"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>4대 정량 원칙 · 16개 항목 배점 및 경감 이행률 산정 (100점 위험 예산)</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>원칙</th><th>항목명</th><th>배점</th><th>노출비율</th><th>내재위험</th><th>경감 이행률</th><th>잔여위험</th>
+              </tr>
+            </thead>
+            <tbody id="scoringTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>1선(사업부) vs 2선(전담조직) 캘리브레이션 격차 분해 (문항 해석 vs 이행률 인정)</h2>
+        <div id="calibrationSummary" style="margin-bottom:10px;"></div>
+        <table>
+          <thead><tr><th>ID</th><th>항목</th><th>1선</th><th>2선</th><th>총 격차</th><th>해석 격차</th><th>이행률 격차</th><th>주원인</th></tr></thead>
+          <tbody id="calibrationBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: 5x6 Matrix -->
+    <section id="tab-matrix" class="panel">
+      <div class="card">
+        <h2>K-FAIR 5×6 매트릭스 (30셀) — 셀 클릭으로 상태 전환 (READY → PARTIAL → MISSING → N/A)</h2>
+        <div id="matrixSummary" style="margin-bottom:14px;"></div>
+        <div class="matrix-grid" id="matrixGrid"></div>
+      </div>
+      <div class="card">
+        <h2>AI 윤리위원회 심의·조건부 승인 의결 주문 초안</h2>
+        <div id="matrixResolution"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Crosswalk -->
+    <section id="tab-crosswalk" class="panel">
+      <div class="card">
+        <h2>글로벌 표준 양방향 크로스워크 번역기 (금융위 7대 원칙 ↔ NIST · ISO · OECD · EU · FSB · SR 26-2)</h2>
+        <input id="cwSearch" class="search-box" placeholder="검색어 입력 (예: MEASURE 2, 42001, FSB, 금융안정, HITL, SR 26-2)..." />
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>금융위 원칙</th><th>K-FAIR</th><th>국내 기본법 / RMF</th><th>NIST AI RMF</th><th>ISO 42001/23894</th><th>FSB · BIS · IMF</th><th>통합 증적</th>
+              </tr>
+            </thead>
+            <tbody id="cwBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 12 Financial Sectors -->
+    <section id="tab-sectors" class="panel">
+      <div class="card">
+        <h2>K-FAIR 12개 금융 업권별 리스크 지형 및 핵심 통제</h2>
+        <div id="sectorButtons" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;"></div>
+        <div id="sectorDetail"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: AI/ML-BOM & Supply Chain -->
+    <section id="tab-bom" class="panel">
+      <div class="grid-3" id="bomKris"></div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>3장부 대사 발견사항 (계약 등록부 ↔ AI/ML-BOM ↔ 운영 기준선)</h2>
+          <table>
+            <thead><tr><th>유스케이스</th><th>구성요소</th><th>유형</th><th>심각도</th><th>상세</th></tr></thead>
+            <tbody id="bomFindings"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>공통 원인 집중도 &amp; 단일 실패점(SPOF)</h2>
+          <div id="bomSpof"></div>
+          <h3 style="margin-top:16px;color:var(--accent);">운영복원력 도상훈련 시나리오 라이브러리</h3>
+          <div id="bomDrills"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: Audit & Assurance -->
+    <section id="tab-audit" class="panel">
+      <div class="card">
+        <h2>제13장 운영보증 · AI 유형별 통제 테스트 및 4종 혼합 표본 설계</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+          <select id="auditAiType" class="btn">
+            <option value="predictive">판단형 AI (신용평가·FDS)</option>
+            <option value="generative" selected>생성형 AI (RAG·챗봇)</option>
+            <option value="agentic">에이전트형 AI (자율 도구 호출)</option>
+            <option value="physical">실세계 연계 AI (IoT·센서·PF)</option>
+            <option value="third_party">제3자·외부 위탁 AI (SaaS·API)</option>
+          </select>
+          <select id="auditTier" class="btn">
+            <option value="LOW">LOW (저위험)</option>
+            <option value="MEDIUM">MEDIUM (중위험)</option>
+            <option value="HIGH" selected>HIGH (고위험)</option>
+            <option value="CRITICAL">CRITICAL (초고위험)</option>
+          </select>
+          <input id="auditPop" type="number" value="10000" min="10" class="btn" style="width:130px;" />
+          <button class="btn btn-primary" onclick="loadAuditPlan()">표본·감사 계획 생성</button>
+        </div>
+        <div id="auditOutput"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: Maturity & Board 12-KRI -->
+    <section id="tab-maturity" class="panel">
+      <div class="card">
+        <h2>제28장 조직 성숙도 진단 (실효 등급 = 최저 계층 · 증거 없는 자기평가 금지)</h2>
+        <div id="maturitySummary"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>이사회 부의 3장 패키지 (위치 · 경로 · 요청)</h2>
+          <div id="boardSlides"></div>
+        </div>
+        <div class="card">
+          <h2>18개월 4단계 신전 구축 로드맵</h2>
+          <div id="roadmapContainer"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>이사회 12-KRI 대시보드 (지표는 답이 아니라 질문의 방아쇠다)</h2>
+        <table>
+          <thead><tr><th>ID</th><th>계층</th><th>핵심 리스크 지표(KRI)</th><th>임계선</th><th>이사회가 물어야 할 질문</th></tr></thead>
+          <tbody id="kriBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let presets = null;
+    let currentAssessmentInput = null;
+    let currentMatrixPayload = null;
+    let allSectors = [];
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    async function init() {
+      const [presetRes, templeRes, cwRes, secRes] = await Promise.all([
+        fetch("/api/presets").then(r => r.json()),
+        fetch("/api/temple").then(r => r.json()),
+        fetch("/api/crosswalk").then(r => r.json()),
+        fetch("/api/sectors").then(r => r.json()),
+      ]);
+      presets = presetRes;
+      allSectors = secRes.sectors;
+
+      renderTemple(templeRes);
+      renderCrosswalk(cwRes.rows);
+      renderSectorButtons();
+      showSector(allSectors[0]);
+
+      document.getElementById("presetSelect").addEventListener("change", e => {
+        loadAssessmentPreset(e.target.value);
+      });
+      document.getElementById("cwSearch").addEventListener("input", async e => {
+        const res = await fetch("/api/crosswalk?q=" + encodeURIComponent(e.target.value)).then(r => r.json());
+        renderCrosswalk(res.rows);
+      });
+
+      await loadAssessmentPreset("bank_credit");
+      await loadCalibration();
+      currentMatrixPayload = structuredClone(presets.matrix);
+      await refreshMatrix();
+      await loadBom();
+      await loadAuditPlan();
+      await loadMaturity();
+    }
+
+    function renderTemple(temple) {
+      const el = document.getElementById("templeContainer");
+      el.innerHTML = temple.layers.map(l => `
+        <div class="temple-layer ${l.layer}">
+          <div>
+            <strong>${l.name_ko}</strong> <span class="muted">(${l.temple_part})</span>
+            <div class="muted">${l.question}</div>
+          </div>
+          <span class="pill">${l.layer}</span>
+        </div>
+      `).join("");
+    }
+
+    async function loadAssessmentPreset(key) {
+      currentAssessmentInput = structuredClone(presets.assessments[key]);
+      renderScoringControls();
+      await runAssessment();
+    }
+
+    function renderScoringControls() {
+      const hi = currentAssessmentInput.high_impact;
+      const hiFields = [
+        ["customer_facing", "고객 대면 상품·서비스"],
+        ["developed_in_house_or_commissioned", "자체/위탁 모델 개발"],
+        ["in_statutory_domain", "1단계: 법정 고영향 영역 (대출·신용 등)"],
+        ["ai_dependency_high", "2단계: 의사결정 AI 의존도 높음"],
+        ["uses_sensitive_or_proxy_data", "2단계: 민감정보·대리변수 사용"],
+        ["broad_impact_or_high_frequency", "2단계: 대규모·고빈도 영향"],
+        ["covered_by_credit_info_act", "신용정보법 적용(갈음 특칙)"],
+        ["covered_by_fcp_act", "금소법 적용(갈음 특칙)"],
+      ];
+      document.getElementById("highImpactChecks").innerHTML = hiFields.map(([k, lbl]) => `
+        <label class="chk"><input type="checkbox" ${hi[k] ? "checked" : ""} onchange="toggleHi('${k}', this.checked)"> ${lbl}</label>
+      `).join("");
+
+      const st = currentAssessmentInput.stability_triggers;
+      const stFields = [
+        ["critical_function_linked", "중요 기능 연계(결제·거래·신용)"],
+        ["shared_foundation_or_cloud", "파운데이션 모델·클라우드 공유 의존"],
+        ["market_herding_or_correlation", "시장 동조화·전략 수렴 우려"],
+        ["irreversible_high_speed", "고속·비가역 자동 실행"],
+        ["low_substitutability", "공급자·수동 대체 곤란"],
+        ["cascading_attack_or_error", "공격·오류 다중 서비스 전파"],
+      ];
+      document.getElementById("stabilityChecks").innerHTML = stFields.map(([k, lbl]) => `
+        <label class="chk"><input type="checkbox" ${st[k] ? "checked" : ""} onchange="toggleSt('${k}', this.checked)"> ${lbl}</label>
+      `).join("");
+    }
+
+    window.toggleHi = (k, v) => { currentAssessmentInput.high_impact[k] = v; runAssessment(); };
+    window.toggleSt = (k, v) => { currentAssessmentInput.stability_triggers[k] = v; runAssessment(); };
+    window.updateItem = (idx, field, val) => {
+      currentAssessmentInput.items[idx][field] = parseFloat(val);
+      runAssessment();
+    };
+
+    async function runAssessment() {
+      const res = await fetch("/api/assess", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(currentAssessmentInput),
+      }).then(r => r.json());
+
+      document.getElementById("overviewKpis").innerHTML = `
+        <div class="card"><div class="kpi-label">대상 서비스</div><div style="font-weight:700;margin-top:4px;">${res.service.name}</div><div class="muted">${res.service.usecase_id} · ${res.service.sector}</div></div>
+        <div class="card"><div class="kpi-label">내재위험 → 잔여위험</div><div class="kpi-value">${res.residual_total.toFixed(1)} <span class="muted">/ 100</span></div><div class="muted">내재 ${res.inherent_total.toFixed(1)} (경감 -${res.mitigation_reduction.toFixed(1)})</div></div>
+        <div class="card"><div class="kpi-label">최종 확정 위험등급</div><div style="margin-top:8px;"><span class="tier-badge tier-${res.final_tier}">${res.final_tier}</span></div><div class="muted" style="margin-top:6px;">정량 기본등급: ${res.base_tier}</div></div>
+        <div class="card"><div class="kpi-label">인공지능기본법 판정</div><div style="font-weight:700;margin-top:6px;">${res.high_impact_result.is_high_impact ? "고영향 AI 해당" : "일반 AI"}</div><div class="muted">사업자 지위: ${res.high_impact_result.provider_role}</div></div>
+      `;
+
+      document.getElementById("thermoMarker").style.left = Math.min(100, Math.max(0, res.residual_total)) + "%";
+      document.getElementById("overrideAlerts").innerHTML = res.tier_overrides_applied.map(o => `<div class="alert-box">⚡ ${o}</div>`).join("");
+
+      document.getElementById("overviewControls").innerHTML = `
+        <p><strong>권장 인적 개입:</strong> ${res.recommended_human_oversight}</p>
+        <ul>${res.required_controls.map(c => `<li>${c}</li>`).join("")}</ul>
+        ${res.active_reassessment_triggers.length ? `<div class="alert-box"><strong>재평가 트리거:</strong> ${res.active_reassessment_triggers.join(", ")}</div>` : ""}
+      `;
+
+      document.getElementById("highImpactSummary").innerHTML = `
+        <div class="${res.high_impact_result.is_high_impact ? "alert-box" : "muted"}">${res.high_impact_result.compliance_warning}</div>
+        ${res.high_impact_result.sector_law_substitutions.map(s => `<div class="muted">✓ ${s}</div>`).join("")}
+      `;
+
+      document.getElementById("scoringTableBody").innerHTML = res.item_results.map((it, idx) => `
+        <tr>
+          <td><strong>${it.item_id}</strong></td>
+          <td><span class="pill">${it.principle}</span></td>
+          <td>${it.name_ko}</td>
+          <td>${it.max_weight}</td>
+          <td><div class="slider-row"><input type="range" min="0" max="1" step="0.05" value="${it.exposure_ratio}" oninput="updateItem(${idx},'exposure_ratio',this.value)"><span>${Math.round(it.exposure_ratio*100)}%</span></div></td>
+          <td>${it.inherent_score.toFixed(2)}</td>
+          <td><div class="slider-row"><input type="range" min="0" max="1" step="0.05" value="${it.mitigation_rate}" oninput="updateItem(${idx},'mitigation_rate',this.value)"><span>${Math.round(it.mitigation_rate*100)}%</span></div></td>
+          <td><strong>${it.residual_score.toFixed(2)}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadCalibration() {
+      const rep = await fetch("/api/calibrate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(presets.calibration),
+      }).then(r => r.json());
+      document.getElementById("calibrationSummary").innerHTML = `
+        <div class="alert-box">
+          <strong>${rep.usecase_id}</strong> · 1선(사업부): <strong>${rep.first_line_total}점 (${rep.first_line_tier})</strong> vs 2선(전담조직): <strong>${rep.second_line_total}점 (${rep.second_line_tier})</strong>
+          · 총 격차 <strong>${rep.total_score_gap > 0 ? "+" : ""}${rep.total_score_gap}점</strong>
+          (문항 해석 격차: ${rep.interpretation_gap_sum}점 / 경감 이행률 인정 격차: ${rep.mitigation_gap_sum}점)
+        </div>
+      `;
+      document.getElementById("calibrationBody").innerHTML = rep.item_comparisons.filter(c => Math.abs(c.total_gap) >= 0.5).map(c => `
+        <tr>
+          <td>${c.item_id}</td><td>${c.name_ko}</td><td>${c.first_line_residual}</td><td>${c.second_line_residual}</td>
+          <td><strong>${c.total_gap > 0 ? "+" : ""}${c.total_gap}</strong></td>
+          <td>${c.interpretation_gap}</td><td>${c.mitigation_recognition_gap}</td><td>${c.dominant_cause}</td>
+        </tr>
+      `).join("");
+    }
+
+    const STATUS_CYCLE = ["READY", "PARTIAL", "MISSING", "N/A"];
+    async function refreshMatrix() {
+      const rep = await fetch("/api/matrix/analyze", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(currentMatrixPayload),
+      }).then(r => r.json());
+
+      document.getElementById("matrixSummary").innerHTML = `
+        <span class="pill">준비도: <strong>${rep.readiness_pct}%</strong></span>
+        <span class="pill">완료: ${rep.ready_cells}</span>
+        <span class="pill">부분: ${rep.partial_cells}</span>
+        <span class="pill">공백: ${rep.missing_cells}</span>
+        <span class="pill">출시 전 필수 보완: <strong>${rep.pre_launch_blockers.length}건</strong></span>
+        <div style="margin-top:8px;"><strong>${rep.recommendation}</strong></div>
+      `;
+
+      const stages = ["① 기획·설계", "② 데이터", "③ 모델 개발", "④ 시스템 구현", "⑤ 운영·모니터링", "⑥ 폐기·재평가"];
+      let html = `<div class="matrix-hdr">계층 \\ 단계</div>` + stages.map(s => `<div class="matrix-hdr">${s}</div>`).join("");
+      const layers = ["L5", "L4", "L3", "L2", "L1"];
+      for (const lyr of layers) {
+        const rowCells = rep.grid.filter(g => g.layer === lyr);
+        html += `<div class="matrix-hdr">${rowCells[0].layer_name}</div>`;
+        for (const c of rowCells) {
+          const css = c.status === "N/A" ? "cell-NA" : "cell-" + c.status;
+          html += `<div class="matrix-cell ${css}" onclick="cycleMatrixCell('${c.layer}','${c.stage}')">
+            <div><strong>${c.coord}</strong> · ${c.status}${c.pre_launch_mandatory ? " ★" : ""}</div>
+            <div style="margin-top:4px;opacity:0.9;">${c.activity}</div>
+          </div>`;
+        }
+      }
+      document.getElementById("matrixGrid").innerHTML = html;
+      document.getElementById("matrixResolution").innerHTML = `<ul>${rep.committee_resolution_draft.map(d => `<li>${d}</li>`).join("")}</ul>`;
+    }
+
+    window.cycleMatrixCell = (layer, stage) => {
+      const target = currentMatrixPayload.cells.find(c => c.layer === layer && c.stage === stage);
+      if (target) {
+        target.status = STATUS_CYCLE[(STATUS_CYCLE.indexOf(target.status) + 1) % STATUS_CYCLE.length];
+        refreshMatrix();
+      }
+    };
+
+    function renderCrosswalk(rows) {
+      document.getElementById("cwBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.fsc_principle_ko}</strong><div class="muted">${r.global_gap_note}</div></td>
+          <td>${r.kfair_layers.map(l => `<span class="pill">${l}</span>`).join("")}</td>
+          <td>${r.korea_ai_basic_act}<br><span class="muted">${r.fss_ai_rmf}</span></td>
+          <td>${r.nist_ai_rmf}</td>
+          <td>${r.iso_standards}</td>
+          <td>${r.fsb_bis_imf}<br><span class="muted">SR 26-2: ${r.fed_sr_26_2}</span></td>
+          <td>${r.unified_evidence.map(e => `• ${e}`).join("<br>")}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSectorButtons() {
+      document.getElementById("sectorButtons").innerHTML = allSectors.map((s, i) => `
+        <button class="btn ${i === 0 ? "btn-primary" : ""}" onclick="selectSector(${i}, this)">${s.name_ko}</button>
+      `).join("");
+    }
+
+    window.selectSector = (idx, btn) => {
+      document.querySelectorAll("#sectorButtons button").forEach(b => b.classList.remove("btn-primary"));
+      btn.classList.add("btn-primary");
+      showSector(allSectors[idx]);
+    };
+
+    function showSector(s) {
+      document.getElementById("sectorDetail").innerHTML = `
+        <h3>${s.name_ko}</h3>
+        <div style="margin-bottom:10px;">${s.focus_areas.map(a => `<span class="pill">${a}</span>`).join("")}</div>
+        <p><strong>적용 핵심 법령:</strong> ${s.key_laws.join(" · ")}</p>
+        <p><strong>중점 K-FAIR 계층:</strong> ${s.priority_layers.map(l => `<span class="pill">${l}</span>`).join("")}</p>
+        <div class="grid-2">
+          <div><h4>주요 위험 및 실패 유형</h4><ul>${s.top_risks.map(r => `<li>${r}</li>`).join("")}</ul></div>
+          <div><h4>업권 핵심 통제 플레이북</h4><ul>${s.key_controls.map(c => `<li>${c}</li>`).join("")}</ul></div>
+        </div>
+      `;
+    }
+
+    async function loadBom() {
+      const rep = await fetch("/api/bom/analyze", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(presets.supply_chain),
+      }).then(r => r.json());
+
+      document.getElementById("bomKris").innerHTML = Object.entries(rep.kris).map(([k, v]) => `
+        <div class="card"><div class="kpi-label">${k}</div><div class="kpi-value">${v}</div></div>
+      `).join("");
+      document.getElementById("bomFindings").innerHTML = rep.reconciliation_findings.map(f => `
+        <tr><td>${f.usecase_id}</td><td>${f.component_id}</td><td><strong>${f.category}</strong></td><td><span class="tier-badge tier-${f.severity === "CRITICAL" ? "CRITICAL" : f.severity === "HIGH" ? "HIGH" : "MEDIUM"}">${f.severity}</span></td><td>${f.detail}</td></tr>
+      `).join("");
+      document.getElementById("bomSpof").innerHTML = rep.single_points_of_failure.map(s => `
+        <div class="alert-box"><strong>${s.common_cause}</strong> · 집중도 ${s.concentration_pct}% (${s.affected_usecases.join(", ")})</div>
+      `).join("");
+      document.getElementById("bomDrills").innerHTML = rep.resilience_drill_scenarios.map(d => `
+        <div style="margin-bottom:8px;font-size:0.84rem;"><strong>${d.scenario_id} · ${d.title}</strong><div class="muted">${d.injection} → 검증: ${d.controls_tested}</div></div>
+      `).join("");
+    }
+
+    window.loadAuditPlan = async () => {
+      const aiType = document.getElementById("auditAiType").value;
+      const tier = document.getElementById("auditTier").value;
+      const pop = document.getElementById("auditPop").value || 10000;
+      const plan = await fetch(`/api/audit/plan?ai_type=${aiType}&tier=${tier}&population=${pop}`).then(r => r.json());
+      const s = plan.hybrid_sampling_design;
+      document.getElementById("auditOutput").innerHTML = `
+        <div class="grid-4">
+          <div class="card"><div class="kpi-label">무작위 표본</div><div class="kpi-value">${s.random_sample.count}</div><div class="muted">${s.random_sample.purpose}</div></div>
+          <div class="card"><div class="kpi-label">위험층화 표본</div><div class="kpi-value">${s.risk_stratified_sample.count}</div><div class="muted">${s.risk_stratified_sample.purpose}</div></div>
+          <div class="card"><div class="kpi-label">예외·판단 표본</div><div class="kpi-value">${s.exception_judgment_sample.count}</div><div class="muted">${s.exception_judgment_sample.purpose}</div></div>
+          <div class="card"><div class="kpi-label">적대적 시험 케이스</div><div class="kpi-value">${s.adversarial_test_cases.count}</div><div class="muted">${s.adversarial_test_cases.purpose}</div></div>
+        </div>
+        <div class="alert-box">${s.irreversible_guidance}</div>
+        <div class="grid-2">
+          <div><h3>전 모집단 자동 분석</h3><ul>${plan.full_population_analytics.map(a => `<li>${a}</li>`).join("")}</ul></div>
+          <div><h3>표본 · 독립 재수행 초점</h3><ul>${plan.sampling_and_reperformance_focus.map(a => `<li>${a}</li>`).join("")}</ul></div>
+        </div>
+      `;
+    };
+
+    async function loadMaturity() {
+      const rep = await fetch("/api/maturity/evaluate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(presets.maturity),
+      }).then(r => r.json());
+
+      document.getElementById("maturitySummary").innerHTML = `
+        <div class="alert-box"><strong>${rep.organization_name}</strong> · 실효 성숙도 (최저 계층 기준): <strong>${rep.effective_level_name}</strong> (최약 계층: ${rep.weakest_layers.join(", ")})</div>
+        <div class="grid-4" style="grid-template-columns:repeat(5,1fr);">
+          ${rep.layer_results.map(l => `
+            <div class="card" style="margin-bottom:0;">
+              <div class="kpi-label">${l.layer} ${l.downgraded ? "(증거 부채 하향)" : ""}</div>
+              <div class="kpi-value">Lv.${l.verified_level}</div>
+              <div class="muted">주장 Lv.${l.claimed_level} · 증적 ${l.evidence_count}건</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("boardSlides").innerHTML = rep.board_3slide_pack.map(s => `
+        <div style="background:var(--surface-2);padding:12px;border-radius:8px;margin-bottom:10px;">
+          <strong>Slide ${s.slide}. ${s.title}</strong>
+          <div style="color:var(--accent);font-size:0.86rem;margin:4px 0;">${s.key_message}</div>
+          <ul style="margin:4px 0;padding-left:18px;font-size:0.82rem;">${s.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+        </div>
+      `).join("");
+      document.getElementById("roadmapContainer").innerHTML = rep.roadmap_18m.map(p => `
+        <div style="background:var(--surface-2);padding:12px;border-radius:8px;margin-bottom:10px;">
+          <strong>${p.phase} · ${p.theme}</strong>
+          <ul style="margin:4px 0;padding-left:18px;font-size:0.82rem;">${p.milestones.map(m => `<li>${m}</li>`).join("")}</ul>
+          <div class="muted">이사회 확인 지점: ${p.board_checkpoint}</div>
+        </div>
+      `).join("");
+      document.getElementById("kriBody").innerHTML = rep.board_kris.map(k => `
+        <tr><td><strong>${k.kri_id}</strong></td><td><span class="pill">${k.layer}</span></td><td><strong>${k.name}</strong></td><td>${k.threshold}</td><td>${k.board_question}</td></tr>
+      `).join("");
+    }
+
+    window.exportReport = async (type) => {
+      const endpoint = type === "excel" ? "/api/export/excel" : "/api/export/markdown";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(currentAssessmentInput),
+      });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${currentAssessmentInput.service.usecase_id}_kfair.${type === "excel" ? "xlsx" : "md"}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    init();
+  </script>
+</body>
+</html>
