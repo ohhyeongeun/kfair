@@ -1,0 +1,32 @@
+[package]
+name = "kfair-rs"
+version = "0.1.0"
+edition = "2021"
+description = "K-FAIR: High-Performance Rust CLI & Risk/Governance Engine for Financial AI"
+license = "MIT"
+readme = "README.md"
+
+[[bin]]
+name = "kfair"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+rayon = "1.10"
+rust_xlsxwriter = "0.84"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
