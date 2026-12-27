@@ -27,3 +27,5 @@ ocr_output/
 .idea/
 .DS_Store
 Thumbs.db
+
+rust/target/
