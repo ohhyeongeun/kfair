@@ -356,3 +356,150 @@ fn test_cli_binary_all_subcommands_and_yaml_input() {
         assert!(fs::metadata(&out_file).unwrap().len() > 100);
     }
 }
+
+#[test]
+fn test_risk_item_numeric_bounds_rejected_on_deserialize_and_validate() {
+    // Regression: mitigation_rate: 50 (a percentage, not a ratio) used to
+    // deserialize and score a negative residual, potentially classifying a
+    // high-risk service as LOW. Python RiskItemAssessment bounds must hold.
+    let template = |max_weight: &str, exposure: &str, mitigation: &str| {
+        format!(
+            r#"{{
+                "service": {{"usecase_id": "AI-BOUNDS", "name": "Bounds", "sector": "banking", "ai_type": "predictive"}},
+                "items": [{{
+                    "item_id": "LEG-1", "principle": "legality",
+                    "name_ko": "항목", "name_en": "Item",
+                    "max_weight": {max_weight},
+                    "exposure_ratio": {exposure},
+                    "mitigation_rate": {mitigation}
+                }}]
+            }}"#
+        )
+    };
+    for (w, e, m, field) in [
+        ("8", "0.7", "50", "mitigation_rate"),
+        ("8", "0.7", "-0.1", "mitigation_rate"),
+        ("8", "1.5", "0.5", "exposure_ratio"),
+        ("8", "-0.1", "0.5", "exposure_ratio"),
+        ("101", "0.7", "0.5", "max_weight"),
+        ("-1", "0.7", "0.5", "max_weight"),
+    ] {
+        let err = serde_json::from_str::<RiskAssessmentInput>(&template(w, e, m))
+            .expect_err(&format!("{field} out of range must be rejected"));
+        assert!(
+            err.to_string().contains(field),
+            "error should name {field}: {err}"
+        );
+    }
+    // Boundary values are valid.
+    let ok: RiskAssessmentInput =
+        serde_json::from_str(&template("100", "1.0", "1.0")).unwrap();
+    assert!(ok.validate().is_ok());
+    let ok_zero: RiskAssessmentInput =
+        serde_json::from_str(&template("0", "0.0", "0.0")).unwrap();
+    assert!(ok_zero.validate().is_ok());
+
+    // Non-finite values (not representable in JSON) are rejected by validate().
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut inp = preset_bank_credit_scoring();
+        inp.items[0].mitigation_rate = bad;
+        assert!(inp.validate().is_err(), "mitigation_rate={bad} must fail");
+        let mut inp = preset_bank_credit_scoring();
+        inp.items[0].max_weight = bad;
+        assert!(inp.validate().is_err(), "max_weight={bad} must fail");
+    }
+}
+
+#[test]
+fn test_html_export_includes_warnings_and_supporting_reports() {
+    // Regression: HTML used to omit reassessment triggers, judgment audit
+    // flags, and supplied matrix/maturity reports (they only fed the digest).
+    let mut inp = preset_bank_credit_scoring();
+    inp.items[0].judgment_note = "HTML-AUDIT-FLAG-MARKER".into();
+    inp.reassessment_triggers = ReassessmentTriggersInput {
+        last_assessed_date: NaiveDate::from_ymd_opt(2025, 1, 1),
+        expiry_months: 12,
+        ..Default::default()
+    };
+    let res = assess_risk(&inp, NaiveDate::from_ymd_opt(2026, 6, 1));
+    assert!(!res.active_reassessment_triggers.is_empty());
+    assert!(res
+        .judgment_audit_flags
+        .iter()
+        .any(|f| f.contains("HTML-AUDIT-FLAG-MARKER")));
+
+    let (uc_id, cells) = preset_matrix_conditional_launch();
+    let mat = analyze_matrix_gaps(&uc_id, &cells);
+    let maturity = evaluate_maturity(&preset_maturity_sample());
+    let html = render_assessment_html(&res, Some(&mat), Some(&maturity));
+
+    assert!(html.contains("재평가 트리거 경보"), "reassessment section");
+    assert!(html.contains(&res.active_reassessment_triggers[0]));
+    assert!(html.contains("HTML-AUDIT-FLAG-MARKER"), "audit flag body");
+    assert!(html.contains("매트릭스 공백 분석"), "matrix section");
+    assert!(html.contains(&mat.usecase_id));
+    assert!(html.contains(&format!("{:.1}%", mat.readiness_pct)));
+    if let Some(blocker) = mat.pre_launch_blockers.first() {
+        assert!(html.contains(&blocker.coord), "pre-launch blocker coord");
+    }
+    assert!(html.contains("조직 성숙도"), "maturity section");
+    assert!(html.contains(&maturity.organization_name));
+    assert!(html.contains(&maturity.board_3slide_pack[0].title));
+
+    // Without supporting reports, no demo sections appear.
+    let bare = render_assessment_html(&res, None, None);
+    assert!(!bare.contains("매트릭스 공백 분석"));
+    assert!(!bare.contains(&maturity.organization_name));
+    assert!(bare.contains("HTML-AUDIT-FLAG-MARKER"));
+}
+
+#[test]
+fn test_cli_file_based_export_excludes_demo_supporting_reports() {
+    // Regression: exporting a user-supplied assessment file used to attach
+    // the insurance demo matrix (AI-INS-004), sample supply-chain drill, and
+    // sample maturity diagnosis as if they were the service's own results.
+    let bin = env!("CARGO_BIN_EXE_kfair");
+    let sample_yaml = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .join("examples")
+        .join("sample_service.yaml");
+    let dir = tempdir().unwrap();
+    for (fmt, ext) in [("json", "json"), ("md", "md"), ("html", "html")] {
+        let out_file = dir.path().join(format!("file_report.{ext}"));
+        let out = Command::new(bin)
+            .args([
+                "export",
+                "--input",
+                sample_yaml.to_str().unwrap(),
+                "--format",
+                fmt,
+                "-o",
+                out_file.to_str().unwrap(),
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "export {fmt} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = fs::read_to_string(&out_file).unwrap();
+        assert!(text.contains("AI-BNK-DEMO-01"), "{fmt} keeps the service");
+        assert!(!text.contains("AI-INS-004"), "{fmt} must not attach demo matrix");
+        assert!(
+            !text.contains("K-Finance Holding Group"),
+            "{fmt} must not attach demo maturity"
+        );
+        assert!(
+            !text.contains("매트릭스 공백 분석"),
+            "{fmt} must not contain a matrix section"
+        );
+        if fmt == "json" {
+            let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert!(parsed["matrix"].is_null());
+            assert!(parsed["supply_chain"].is_null());
+            assert!(parsed["maturity"].is_null());
+        }
+    }
+}

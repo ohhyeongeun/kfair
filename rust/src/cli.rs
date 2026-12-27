@@ -196,16 +196,23 @@ pub fn load_assessment_input(
             serde_json::from_str::<RiskAssessmentInput>(&raw_text)
                 .with_context(|| format!("Failed to parse JSON file: {}", path.display()))?
         };
+        parsed
+            .validate()
+            .map_err(|e| anyhow::anyhow!("Invalid assessment input: {e}"))?;
         return Ok(parsed);
     }
 
-    get_preset_assessment(preset.as_str()).ok_or_else(|| {
+    let preset_input = get_preset_assessment(preset.as_str()).ok_or_else(|| {
         anyhow::anyhow!(
             "Unknown preset '{}'. Choose from: {}",
             preset.as_str(),
             PRESET_NAMES.join(", ")
         )
-    })
+    })?;
+    preset_input
+        .validate()
+        .map_err(|e| anyhow::anyhow!("Invalid assessment input: {e}"))?;
+    Ok(preset_input)
 }
 
 pub fn run() -> Result<()> {
@@ -546,19 +553,32 @@ pub fn execute(cli: Cli) -> Result<()> {
             fmt,
             output,
         } => {
+            // A user-supplied assessment file has no matching matrix,
+            // supply-chain, or maturity inputs, so export it without the
+            // built-in demo supporting reports: attaching the insurance
+            // matrix / sample drill / sample maturity diagnosis would put
+            // fabricated governance conclusions in a real service's report.
+            // Demo presets keep the full demo bundle.
+            let file_based = input.is_some();
             let inp = load_assessment_input(preset, input.as_deref())?;
             let res = assess_risk(&inp, None);
-            let (uc_id, cells) = preset_matrix_conditional_launch();
-            let mat = analyze_matrix_gaps(&uc_id, &cells);
-            let bom_rep = analyze_supply_chain(&preset_supply_chain_drill());
-            let mat_rep = evaluate_maturity(&preset_maturity_sample());
+            let (mat, bom_rep, mat_rep) = if file_based {
+                (None, None, None)
+            } else {
+                let (uc_id, cells) = preset_matrix_conditional_launch();
+                (
+                    Some(analyze_matrix_gaps(&uc_id, &cells)),
+                    Some(analyze_supply_chain(&preset_supply_chain_drill())),
+                    Some(evaluate_maturity(&preset_maturity_sample())),
+                )
+            };
             let saved = export_report_file(
                 &output,
                 fmt.as_str(),
                 &res,
-                Some(&mat),
-                Some(&bom_rep),
-                Some(&mat_rep),
+                mat.as_ref(),
+                bom_rep.as_ref(),
+                mat_rep.as_ref(),
             )?;
             println!(
                 "✓ Exported K-FAIR report ({}) to: {}",

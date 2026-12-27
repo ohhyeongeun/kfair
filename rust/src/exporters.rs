@@ -210,6 +210,121 @@ pub fn render_assessment_html(
         let _ = writeln!(&mut controls_html, "<li>{}</li>", escape_html(ctrl));
     }
 
+    // Warnings and supplied supporting reports must be visible in the HTML
+    // body itself, not only folded into the Markdown digest below the fold:
+    // committee reviewers choosing HTML need the same reassessment/audit
+    // warnings and matrix/maturity findings as the Markdown export.
+    let mut warnings_html = String::new();
+    let mut push_list_section = |title: &str, items: &[String]| {
+        if items.is_empty() {
+            return;
+        }
+        let _ = writeln!(&mut warnings_html, "<h2>{}</h2>", escape_html(title));
+        warnings_html.push_str("<ul>\n");
+        for item in items {
+            let _ = writeln!(&mut warnings_html, "<li>{}</li>", escape_html(item));
+        }
+        warnings_html.push_str("</ul>\n");
+    };
+    push_list_section(
+        "등급 상향·거부권 규칙 작동 내역",
+        &result.tier_overrides_applied,
+    );
+    let stability: Vec<String> = result
+        .active_stability_triggers
+        .iter()
+        .map(|st| format!("{}: {}", st.name, st.action))
+        .collect();
+    push_list_section("L5 금융안정 정성 트리거 작동 현황", &stability);
+    push_list_section("재평가 트리거 경보", &result.active_reassessment_triggers);
+    push_list_section(
+        "판단 개입 및 검증 유의사항 (Self-Declared Audit Flags)",
+        &result.judgment_audit_flags,
+    );
+
+    let mut matrix_html = String::new();
+    if let Some(m) = matrix_report {
+        let _ = writeln!(
+            &mut matrix_html,
+            "<h2>K-FAIR 5×6 매트릭스 공백 분석 ({})</h2>",
+            escape_html(&m.usecase_id)
+        );
+        let _ = writeln!(
+            &mut matrix_html,
+            "<p>준비도: <strong>{:.1}%</strong> (완료 {} / 부분 {} / 공백 {})</p>",
+            m.readiness_pct, m.ready_cells, m.partial_cells, m.missing_cells
+        );
+        let _ = writeln!(
+            &mut matrix_html,
+            "<p>심의 권고: {}</p>",
+            escape_html(&m.recommendation)
+        );
+        if !m.pre_launch_blockers.is_empty() {
+            matrix_html.push_str("<h3>출시 전 차단 항목 (Pre-launch Blockers)</h3>\n<ul>\n");
+            for b in &m.pre_launch_blockers {
+                let _ = writeln!(
+                    &mut matrix_html,
+                    "<li>[{}] {} — {} (담당: {}, 기대 증적: {})</li>",
+                    escape_html(&b.coord),
+                    escape_html(&b.activity),
+                    escape_html(&b.status),
+                    escape_html(&b.recommended_owner),
+                    escape_html(&b.expected_evidence),
+                );
+            }
+            matrix_html.push_str("</ul>\n");
+        }
+        if !m.committee_resolution_draft.is_empty() {
+            matrix_html.push_str("<h3>위원회 의결 주문 초안</h3>\n<ul>\n");
+            for clause in &m.committee_resolution_draft {
+                let _ = writeln!(&mut matrix_html, "<li>{}</li>", escape_html(clause));
+            }
+            matrix_html.push_str("</ul>\n");
+        }
+    }
+
+    let mut maturity_html = String::new();
+    if let Some(mat) = maturity_report {
+        let _ = writeln!(
+            &mut maturity_html,
+            "<h2>조직 성숙도 및 이사회 3장 요약 ({})</h2>",
+            escape_html(&mat.organization_name)
+        );
+        let _ = writeln!(
+            &mut maturity_html,
+            "<p>실효 성숙도 (최저 계층 기준): <strong>{}</strong> (최약 계층: {})</p>",
+            escape_html(&mat.effective_level_name),
+            escape_html(&mat.weakest_layers.join(", "))
+        );
+        if !mat.evidence_debt_warnings.is_empty() {
+            maturity_html.push_str("<h3>증거 부채 경고</h3>\n<ul>\n");
+            for w in &mat.evidence_debt_warnings {
+                let _ = writeln!(&mut maturity_html, "<li>{}</li>", escape_html(w));
+            }
+            maturity_html.push_str("</ul>\n");
+        }
+        for slide in &mat.board_3slide_pack {
+            let _ = writeln!(
+                &mut maturity_html,
+                "<h3>Slide {}: {}</h3>",
+                slide.slide,
+                escape_html(&slide.title)
+            );
+            let _ = writeln!(
+                &mut maturity_html,
+                "<p>{}</p>",
+                escape_html(&slide.key_message)
+            );
+            if !slide.bullets.is_empty() {
+                maturity_html.push_str("<ul>\n");
+                for b in &slide.bullets {
+                    let _ = writeln!(&mut maturity_html, "<li>{}</li>", escape_html(b));
+                }
+                maturity_html.push_str("</ul>\n");
+            }
+        }
+    }
+
     format!(
         r#"<!DOCTYPE html>
 <html lang="ko">
@@ -243,7 +358,7 @@ pub fn render_assessment_html(
 </table>
 <h2>필수 적용 통제</h2>
 <ul>{controls}</ul>
-<footer>SHA-256 Integrity Digest (Markdown canonical): <code>{digest}</code></footer>
+{warnings}{matrix}{maturity}<footer>SHA-256 Integrity Digest (Markdown canonical): <code>{digest}</code></footer>
 </body>
 </html>
 "#,
@@ -259,6 +374,9 @@ pub fn render_assessment_html(
         role = result.high_impact_result.provider_role,
         rows = rows,
         controls = controls_html,
+        warnings = warnings_html,
+        matrix = matrix_html,
+        maturity = maturity_html,
         digest = digest,
     )
 }

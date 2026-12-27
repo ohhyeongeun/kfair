@@ -5,7 +5,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use chrono::NaiveDate;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// Round a floating-point value to `decimals` decimal places.
 pub fn round_dp(val: f64, decimals: u32) -> f64 {
@@ -354,6 +354,48 @@ fn default_exposure_ratio() -> f64 {
     1.0
 }
 
+/// Reject non-finite or out-of-range risk-item numbers, mirroring the Python
+/// `RiskItemAssessment` bounds (`max_weight` 0..=100, ratios 0..=1). Without
+/// this, e.g. `mitigation_rate: 50` (a percentage, not a ratio) would score a
+/// negative residual and could classify a high-risk service as LOW.
+fn check_risk_item_bound(field: &str, value: f64, max: f64) -> Result<f64, String> {
+    if !value.is_finite() || !(0.0..=max).contains(&value) {
+        return Err(format!(
+            "{field} must be a finite number between 0 and {max}, got {value}"
+        ));
+    }
+    Ok(value)
+}
+
+fn deserialize_bounded<'de, D>(deserializer: D, field: &str, max: f64) -> Result<f64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = f64::deserialize(deserializer)?;
+    check_risk_item_bound(field, value, max).map_err(serde::de::Error::custom)
+}
+
+fn deserialize_max_weight<'de, D>(deserializer: D) -> Result<f64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_bounded(deserializer, "max_weight", 100.0)
+}
+
+fn deserialize_exposure_ratio<'de, D>(deserializer: D) -> Result<f64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_bounded(deserializer, "exposure_ratio", 1.0)
+}
+
+fn deserialize_mitigation_rate<'de, D>(deserializer: D) -> Result<f64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    deserialize_bounded(deserializer, "mitigation_rate", 1.0)
+}
+
 fn default_owner_department() -> String {
     "AI Business Division".to_string()
 }
@@ -393,10 +435,14 @@ pub struct RiskItemAssessment {
     pub principle: PrincipleKey,
     pub name_ko: String,
     pub name_en: String,
+    #[serde(deserialize_with = "deserialize_max_weight")]
     pub max_weight: f64,
-    #[serde(default = "default_exposure_ratio")]
+    #[serde(
+        default = "default_exposure_ratio",
+        deserialize_with = "deserialize_exposure_ratio"
+    )]
     pub exposure_ratio: f64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_mitigation_rate")]
     pub mitigation_rate: f64,
     #[serde(default)]
     pub recognition_level: Option<RecognitionLevel>,
@@ -409,6 +455,18 @@ pub struct RiskItemAssessment {
 }
 
 impl RiskItemAssessment {
+    /// Validate numeric bounds for programmatically constructed items, which
+    /// bypass the `deserialize_with` checks applied to JSON/YAML input.
+    pub fn validate(&self) -> Result<(), String> {
+        check_risk_item_bound("max_weight", self.max_weight, 100.0)
+            .map_err(|e| format!("item {}: {e}", self.item_id))?;
+        check_risk_item_bound("exposure_ratio", self.exposure_ratio, 1.0)
+            .map_err(|e| format!("item {}: {e}", self.item_id))?;
+        check_risk_item_bound("mitigation_rate", self.mitigation_rate, 1.0)
+            .map_err(|e| format!("item {}: {e}", self.item_id))?;
+        Ok(())
+    }
+
     pub fn inherent_score(&self) -> f64 {
         round_dp(self.max_weight * self.exposure_ratio, 2)
     }
@@ -570,6 +628,18 @@ pub struct RiskAssessmentInput {
     pub stability_triggers: StabilityTriggersInput,
     #[serde(default)]
     pub reassessment_triggers: ReassessmentTriggersInput,
+}
+
+impl RiskAssessmentInput {
+    /// Validate every risk item's numeric bounds before scoring. Callers that
+    /// build inputs in code (rather than deserializing them) should run this
+    /// first; the CLI does so in `load_assessment_input`.
+    pub fn validate(&self) -> Result<(), String> {
+        for item in &self.items {
+            item.validate()?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
