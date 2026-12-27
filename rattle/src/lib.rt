@@ -1,0 +1,23 @@
+// Uncompiled experimental stub following anthropics/rattle contract syntax.
+// Risk Tiers: 0 = LOW, 1 = MEDIUM, 2 = HIGH, 3 = CRITICAL
+
+#[total]
+#[never_panics]
+pub fn classify_risk_tier(score: u8) -> u8
+    requires score <= 100,
+    ensures result <= 3,
+    ensures score < 30 => result == 0,
+    ensures score >= 30 && score < 60 => result == 1,
+    ensures score >= 60 && score < 80 => result == 2,
+    ensures score >= 80 => result == 3,
+{
+    if score >= 80 {
+        3
+    } else if score >= 60 {
+        2
+    } else if score >= 30 {
+        1
+    } else {
+        0
+    }
+}
