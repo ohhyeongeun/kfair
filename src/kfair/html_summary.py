@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from html import escape
 from pathlib import Path
-from typing import Iterable, Mapping
 
 
 def render_risk_matrix_html(

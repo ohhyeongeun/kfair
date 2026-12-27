@@ -18,11 +18,11 @@ pub fn score_and_classify(dims: &[f64; 6], weights: &[f64; 6]) -> (f64, RiskTier
         den += weights[i];
     }
     let score = if den > 0.0 { (num / den).clamp(0.0, 100.0) } else { 0.0 };
-    let tier = if score >= 80.0 {
+    let tier = if score >= 75.0 {
         RiskTier::Critical
-    } else if score >= 60.0 {
+    } else if score >= 50.0 {
         RiskTier::High
-    } else if score >= 30.0 {
+    } else if score >= 25.0 {
         RiskTier::Medium
     } else {
         RiskTier::Low
@@ -56,9 +56,13 @@ mod tests {
     #[test]
     fn test_monotonic_tiers() {
         let w = [1.0; 6];
-        assert_eq!(score_and_classify(&[10.0; 6], &w).1, RiskTier::Low);
-        assert_eq!(score_and_classify(&[45.0; 6], &w).1, RiskTier::Medium);
-        assert_eq!(score_and_classify(&[70.0; 6], &w).1, RiskTier::High);
-        assert_eq!(score_and_classify(&[90.0; 6], &w).1, RiskTier::Critical);
+        assert_eq!(score_and_classify(&[0.0; 6], &w).1, RiskTier::Low);
+        assert_eq!(score_and_classify(&[24.99; 6], &w).1, RiskTier::Low);
+        assert_eq!(score_and_classify(&[25.0; 6], &w).1, RiskTier::Medium);
+        assert_eq!(score_and_classify(&[49.99; 6], &w).1, RiskTier::Medium);
+        assert_eq!(score_and_classify(&[50.0; 6], &w).1, RiskTier::High);
+        assert_eq!(score_and_classify(&[74.99; 6], &w).1, RiskTier::High);
+        assert_eq!(score_and_classify(&[75.0; 6], &w).1, RiskTier::Critical);
+        assert_eq!(score_and_classify(&[100.0; 6], &w).1, RiskTier::Critical);
     }
 }

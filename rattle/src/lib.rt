@@ -6,16 +6,16 @@
 pub fn classify_risk_tier(score: u8) -> u8
     requires score <= 100,
     ensures result <= 3,
-    ensures score < 30 => result == 0,
-    ensures score >= 30 && score < 60 => result == 1,
-    ensures score >= 60 && score < 80 => result == 2,
-    ensures score >= 80 => result == 3,
+    ensures score < 25 => result == 0,
+    ensures score >= 25 && score < 50 => result == 1,
+    ensures score >= 50 && score < 75 => result == 2,
+    ensures score >= 75 => result == 3,
 {
-    if score >= 80 {
+    if score >= 75 {
         3
-    } else if score >= 60 {
+    } else if score >= 50 {
         2
-    } else if score >= 30 {
+    } else if score >= 25 {
         1
     } else {
         0
